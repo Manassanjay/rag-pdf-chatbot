@@ -16,6 +16,11 @@
 
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_chroma import Chroma
+from langchain_huggingface import HuggingFaceEmbeddings
+
+
+
 
 Loader = PyPDFLoader("annreport.pdf")
 
@@ -35,3 +40,25 @@ docs=rc_splitter.split_documents(data)
 print(len(data), "pages loaded")
 print(len(docs), "chunks created")
 print(docs[0].page_content)
+
+
+embedding_function = HuggingFaceEmbeddings(model="sentence-transformers/all-MiniLM-L6-v2")
+
+vectorstore = Chroma.from_documents(
+    docs,
+    embedding = embedding_function,
+    persist_directory="chroma_db"
+
+
+)
+
+
+retriever = vectorstore.as_retriever(
+    search_type = "similarity",
+    search_kwargs = {"k":4}
+)
+
+result=retriever.invoke("How many buses did Blue Bird sell in 2024")
+print(result[0].page_content)
+
+
