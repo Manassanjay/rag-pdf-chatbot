@@ -21,6 +21,11 @@ from langchain_huggingface import HuggingFaceEmbeddings, HuggingFaceEndpoint
 from dotenv import load_dotenv
 from langchain_huggingface import HuggingFacePipeline
 from langchain_huggingface import ChatHuggingFace
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnablePassthrough
+from langchain_core.output_parsers import StrOutputParser
+
+
 
 load_dotenv()
 
@@ -75,6 +80,39 @@ pipe = HuggingFacePipeline.from_model_id(
 
 llm = ChatHuggingFace(llm=pipe)
 
-print(llm.invoke("What is a school bus?").content)
+#print(llm.invoke("What is a school bus?").content)
+
+def fromat_docs(docs):
+    return "\n\n".join(doc.page_content for doc in docs)
+
+
+message = """
+
+You are a report analyst. You will be give a report and question to annswer based on Blue Birds 2024 annual report.
+
+use ONLY the give context below
+
+If you dont know the answer, say "I dont know the answer to that question"
+
+Blue Birds 2024 annual report:
+{context}
+
+Question : {question}
+
+Answer: 
+
+
+"""
+
+prompt_template = ChatPromptTemplate.from_template((message))
+
+rag_chain = ({"context": retriever,  "question" : RunnablePassthrough()}
+              |prompt_template
+              |llm
+              |StrOutputParser()
+)
+
+response= rag_chain.invoke("give me the total number of buses sold by Blue Bird in 2024")
+print(response)
 
 
