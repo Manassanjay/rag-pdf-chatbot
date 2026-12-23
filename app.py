@@ -17,7 +17,12 @@
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings, HuggingFaceEndpoint
+from dotenv import load_dotenv
+from langchain_huggingface import HuggingFacePipeline
+from langchain_huggingface import ChatHuggingFace
+
+load_dotenv()
 
 
 
@@ -37,9 +42,9 @@ rc_splitter = RecursiveCharacterTextSplitter(
 
 docs=rc_splitter.split_documents(data)
 
-print(len(data), "pages loaded")
-print(len(docs), "chunks created")
-print(docs[0].page_content)
+# print(len(data), "pages loaded")
+# print(len(docs), "chunks created")
+# print(docs[0].page_content)
 
 
 embedding_function = HuggingFaceEmbeddings(model="sentence-transformers/all-MiniLM-L6-v2")
@@ -59,6 +64,17 @@ retriever = vectorstore.as_retriever(
 )
 
 result=retriever.invoke("How many buses did Blue Bird sell in 2024")
-print(result[0].page_content)
+#print(result[0].page_content)
+
+pipe = HuggingFacePipeline.from_model_id(
+       model_id="Qwen/Qwen2.5-1.5B-Instruct",
+       task="text-generation",
+       pipeline_kwargs={"max_new_tokens": 256},
+   )
+
+
+llm = ChatHuggingFace(llm=pipe)
+
+print(llm.invoke("What is a school bus?").content)
 
 
