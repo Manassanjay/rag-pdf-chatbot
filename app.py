@@ -1,4 +1,5 @@
 import os
+
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
@@ -12,9 +13,11 @@ from langchain_core.output_parsers import StrOutputParser
 
 
 
+
 load_dotenv()
 
-embedding_function = HuggingFaceEmbeddings(model="sentence-transformers/all-MiniLM-L6-v2")
+#embedding_function = HuggingFaceEmbeddings(model="sentence-transformers/all-MiniLM-L6-v2")
+embedding_function = HuggingFaceEmbeddings(model_name="BAAI/bge-small-en-v1.5")
 
 if not os.path.exists("chroma_db"):
     print("First run, doing the work")
@@ -55,10 +58,9 @@ else:
     )
 
 
-
 retriever = vectorstore.as_retriever(
     search_type = "similarity",
-    search_kwargs = {"k":6}
+    search_kwargs = {"k":10}
 )
 
 result=retriever.invoke("How many buses did Blue Bird sell in 2024")
@@ -67,7 +69,7 @@ result=retriever.invoke("How many buses did Blue Bird sell in 2024")
 pipe = HuggingFacePipeline.from_model_id(
        model_id="Qwen/Qwen2.5-1.5B-Instruct",
        task="text-generation",
-       pipeline_kwargs={"max_new_tokens": 256, "return_full_text": False},
+       pipeline_kwargs={"max_new_tokens": 256, "return_full_text": False, "do_sample": False,},
    )
 
 
@@ -75,17 +77,40 @@ llm = ChatHuggingFace(llm=pipe)
 
 #print(llm.invoke("What is a school bus?").content)
 
-def fromat_docs(docs):
+def format_docs(docs):
     return "\n\n".join(doc.page_content for doc in docs)
+
+
 
 
 message = """
 
-You are a report analyst. You will be give a report and question to annswer based on Blue Birds 2024 annual report.
+You are a strict report analyst. You will be give a report and question to annswer based on Blue Birds 2024 annual report.
 
-use ONLY the give context below
+use ONLY the give context below.
 
-If you dont know the answer, say "I dont know the answer to that question"
+Answer using only the context. 
+
+CRITICAL: Do NOT add, subtract, multiply, divide, or output equations/LaTeX. Copy exact numbers only.
+
+Do not make any assumptions.
+Do not attach numbers or facts from adjacent tables or other companies to an entity not explicitly named with them in the context.
+
+If the context doesn't state the answer, reply exactly: "I don't know."
+
+Answer in atmost 2 sentences.
+
+Example:
+Q: How many red apples are left?
+Context: 50 total apples in stock. 12 red apples sold.
+A: The context states 12 red apples were sold, not how many are left.
+
+Example 2:
+Q: What were Thomas Built Buses' net sales in 2024?
+Context: Blue Bird recorded net sales of $1,242,885 thousand in fiscal 2024 across its bus portfolio.
+A: I don't know.
+
+
 
 Blue Birds 2024 annual report:
 {context}
@@ -99,7 +124,7 @@ Answer:
 
 prompt_template = ChatPromptTemplate.from_template((message))
 
-rag_chain = ({"context": retriever,  "question" : RunnablePassthrough()}
+rag_chain = ({"context": retriever | format_docs,  "question" : RunnablePassthrough()}
               |prompt_template
               |llm
               |StrOutputParser()
@@ -108,23 +133,23 @@ rag_chain = ({"context": retriever,  "question" : RunnablePassthrough()}
 # response= rag_chain.invoke("give me the total number of buses sold by Blue Bird in 2024")
 # print(response)
 
-while True:
-    question=input("Please enter your question regarding Blue Bird 2024 annual report:  ")
-    if question.lower() in {"exit", "quit"}:
-        break
-    answer = rag_chain.invoke(question)
-    print(answer)
-    
-    source_docs = retriever.invoke(question)
-    answer = rag_chain.invoke(question)
-    print(answer)
+if __name__ == "__main__":
+    while True:
+        question = input("Please enter your question regarding Blue Bird 2024 annual report:  ").strip()
+        if question.lower() in {"exit", "quit"}:
+            break
 
-    pages = sorted({
-        doc.metadata["page"] + 1
-        for doc in source_docs
-        if doc.metadata.get("page") is not None
-    })
-    print("Sources: pages", pages)
+        source_docs = retriever.invoke(question)
+        answer = rag_chain.invoke(question)
+        print(answer)
+
+        if "i don't know" not in answer.lower():
+            pages = sorted({
+                doc.metadata["page"] + 1
+                for doc in source_docs
+                if doc.metadata.get("page") is not None
+            })
+            print("Sources: pages", pages)
 
 
 
