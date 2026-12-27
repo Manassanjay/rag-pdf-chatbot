@@ -1,4 +1,4 @@
-from app import retriever, rag_chain
+from chain import rag_chain, retriever
 
 eval_set = [
     
