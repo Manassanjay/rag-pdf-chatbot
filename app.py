@@ -27,7 +27,7 @@ if __name__ == "__main__":
 
         if not any(phrase in answer.lower() for phrase in REFUSAL_PHRASES):
             pages = sorted({
-                doc.metadata["page"]
+                doc.metadata["page"] + 1
                 for doc in source_docs
                 if doc.metadata.get("page") is not None
             })
