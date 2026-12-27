@@ -1,4 +1,5 @@
 from chain import rag_chain, retriever
+from app import REFUSAL_PHRASES
 
 eval_set = [
     
@@ -63,21 +64,21 @@ eval_set = [
 
 for question, expected_answer in eval_set:
     
-    source_docs = retriever.invoke(question)  
-    
-    answer = rag_chain.invoke(question)   
+    source_docs = retriever.invoke(question)
+    answer = rag_chain.invoke(question)
 
-    pages = sorted({
-        doc.metadata["page"] 
-        for doc in source_docs
-        if doc.metadata.get("page") is not None
-    })    
-    
-    
     print(f"Question: {question}")
     print(f"Expected Answer: {expected_answer}")
     print(f"Answer: {answer}")
-    print(f"Sources: pages {pages}")
+
+    if not any(phrase in answer.lower() for phrase in REFUSAL_PHRASES):
+        pages = sorted({
+            doc.metadata["page"]
+            for doc in source_docs
+            if doc.metadata.get("page") is not None
+        })
+        print("Sources: pages", pages)
+
     print("-" * 40)         
 
 

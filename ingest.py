@@ -11,8 +11,9 @@ load_dotenv()
 
 
 def get_retriever():
-    #embedding_function = HuggingFaceEmbeddings(model="sentence-transformers/all-MiniLM-L6-v2")
-    embedding_function = HuggingFaceEmbeddings(model_name="BAAI/bge-small-en-v1.5")
+    embedding_function = HuggingFaceEmbeddings(model="sentence-transformers/all-MiniLM-L6-v2")
+    #embedding_function = HuggingFaceEmbeddings(model="BAAI/bge-small-en-v1.5")
+    
 
     if not os.path.exists("chroma_db"):
         print("First run, doing the work")
